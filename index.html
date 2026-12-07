@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infinite Text Scroller</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #111827;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+}
+
+.panel, .stage {
+  background: #1f2937;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+h2 { margin-top: 0; }
+
+label {
+  display: block;
+  margin: 15px 0 7px;
+}
+
+textarea, input {
+  width: 100%;
+  padding: 10px;
+  background: #111827;
+  color: white;
+  border: 1px solid #4b5563;
+  border-radius: 7px;
+  font-size: 16px;
+}
+
+textarea {
+  height: 300px;
+  resize: vertical;
+}
+
+button {
+  padding: 10px 16px;
+  margin: 12px 5px 0 0;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  background: #2563eb;
+  color: white;
+  font-size: 15px;
+}
+
+button.secondary { background: #4b5563; }
+
+#viewport {
+  height: 75vh;
+  overflow: hidden;
+  position: relative;
+  background: #030712;
+  border-radius: 10px;
+}
+
+#track {
+  position: absolute;
+  top: 0;
+  width: 100%;
+  will-change: transform;
+}
+
+.copy {
+  padding: 35px;
+  font-size: 28px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media(max-width: 750px) {
+  body { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="panel">
+  <h2>Text Scroller</h2>
+
+  <label>Enter your content</label>
+  <textarea id="content" placeholder="Paste your speech here..."></textarea>
+
+  <label>Speed (pixels per second)</label>
+  <input type="number" id="speed" value="35" min="1">
+
+  <button onclick="startScroll()">Start</button>
+  <button class="secondary" onclick="pauseScroll()">Pause</button>
+  <button class="secondary" onclick="resetScroll()">Reset</button>
+
+  <p style="color:#9ca3af;font-size:13px">
+    Recommended speed: 20-40 px/sec for speech practice.
+  </p>
+</div>
+
+<div class="stage">
+  <h2>Reading Preview</h2>
+
+  <div id="viewport">
+    <div id="track">
+      <div class="copy" id="copyA"></div>
+      <div class="copy" id="copyB"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const content = document.getElementById("content");
+const speedInput = document.getElementById("speed");
+const track = document.getElementById("track");
+const copyA = document.getElementById("copyA");
+const copyB = document.getElementById("copyB");
+
+let offset = 0;
+let loopHeight = 0;
+let running = false;
+let lastTime = null;
+let animationId = null;
+
+function updateContent() {
+  copyA.textContent = content.value || " ";
+  copyB.textContent = content.value || " ";
+
+  requestAnimationFrame(() => {
+    loopHeight = copyA.offsetHeight;
+    offset = loopHeight ? offset % loopHeight : 0;
+    render();
+  });
+}
+
+function render() {
+  track.style.transform = `translateY(-${offset}px)`;
+}
+
+function animate(timestamp) {
+  if (!running) return;
+
+  if (lastTime !== null && loopHeight > 0) {
+    const delta = Math.min((timestamp - lastTime) / 1000, 0.05);
+    const speed = Math.max(1, Number(speedInput.value) || 1);
+
+    offset = (offset + speed * delta) % loopHeight;
+    render();
+  }
+
+  lastTime = timestamp;
+  animationId = requestAnimationFrame(animate);
+}
+
+function startScroll() {
+  if (running) return;
+
+  updateContent();
+  running = true;
+  lastTime = null;
+
+  animationId = requestAnimationFrame(animate);
+}
+
+function pauseScroll() {
+  running = false;
+  lastTime = null;
+
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+  }
+}
+
+function resetScroll() {
+  pauseScroll();
+  offset = 0;
+  render();
+}
+
+content.addEventListener("input", updateContent);
+window.addEventListener("resize", updateContent);
+
+updateContent();
+</script>
+
+</body>
+</html>
